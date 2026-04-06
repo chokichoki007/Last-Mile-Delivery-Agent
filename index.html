@@ -5,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zara — AI Delivery Agent by Delhivery</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js"></script>
+  <script>
+    // Dynamically load Vapi SDK
+    (function() {
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.0.0/dist/vapi.umd.js';
+      script.async = true;
+      document.head.appendChild(script);
+    })();
+  </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -700,9 +708,15 @@
   }
 
   async function toggleCall() {
-    if (!vapi) initVapi();
-
     const btn = document.getElementById('call-btn');
+
+    // Wait for Vapi to be available
+    if (typeof Vapi === 'undefined') {
+      document.getElementById('status-msg').textContent = 'Loading... please try again in a second.';
+      return;
+    }
+
+    if (!vapi) initVapi();
 
     if (!callActive) {
       btn.disabled = true;
