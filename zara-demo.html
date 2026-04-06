@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zara — AI Delivery Agent by Delhivery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web@latest/dist/vapi.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #E8272A;
+      --red-dim: #a01b1d;
+      --black: #0A0A0A;
+      --off-black: #111111;
+      --panel: #161616;
+      --border: #242424;
+      --white: #F5F5F0;
+      --muted: #666660;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--black);
+      color: var(--white);
+      font-family: 'DM Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 2rem 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--red);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-mark svg {
+      width: 18px;
+      height: 18px;
+      fill: white;
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+      color: var(--white);
+    }
+
+    .logo-text span {
+      color: var(--red);
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 2px;
+    }
+
+    /* ── MAIN ── */
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      padding: 5rem 0;
+    }
+
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; gap: 3rem; padding: 3rem 0; }
+    }
+
+    /* LEFT */
+    .left {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--red);
+      font-weight: 500;
+    }
+
+    .tag::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--red);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.8rem, 5vw, 4rem);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      color: var(--white);
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--red);
+    }
+
+    .description {
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: var(--muted);
+      max-width: 38ch;
+      font-weight: 300;
+    }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .scenario {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      line-height: 1.5;
+    }
+
+    .scenario-num {
+      color: var(--red);
+      font-weight: 500;
+      flex-shrink: 0;
+      font-size: 0.7rem;
+    }
+
+    /* RIGHT — CALL PANEL */
+    .right {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .call-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+
+    .dot.active { background: var(--green); animation: pulse 1.5s infinite; }
+    .dot.calling { background: var(--amber); animation: pulse 0.8s infinite; }
+
+    .agent-info {
+      padding: 2rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dim) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: white;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      transition: border-color 0.3s;
+    }
+
+    .avatar-ring.active {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15);
+      animation: ring-pulse 1.5s infinite;
+    }
+
+    @keyframes ring-pulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15); }
+      50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.05); }
+    }
+
+    .agent-details { flex: 1; }
+
+    .agent-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--white);
+      letter-spacing: -0.01em;
+    }
+
+    .agent-role {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* WAVEFORM */
+    .waveform {
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 70px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bar {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--border);
+      height: 6px;
+      transition: background 0.3s;
+    }
+
+    .waveform.active .bar {
+      background: var(--red);
+      animation: wave 1.2s ease-in-out infinite;
+    }
+
+    .bar:nth-child(1)  { animation-delay: 0.0s; }
+    .bar:nth-child(2)  { animation-delay: 0.1s; }
+    .bar:nth-child(3)  { animation-delay: 0.2s; }
+    .bar:nth-child(4)  { animation-delay: 0.3s; }
+    .bar:nth-child(5)  { animation-delay: 0.4s; }
+    .bar:nth-child(6)  { animation-delay: 0.3s; }
+    .bar:nth-child(7)  { animation-delay: 0.2s; }
+    .bar:nth-child(8)  { animation-delay: 0.1s; }
+    .bar:nth-child(9)  { animation-delay: 0.0s; }
+    .bar:nth-child(10) { animation-delay: 0.1s; }
+    .bar:nth-child(11) { animation-delay: 0.2s; }
+    .bar:nth-child(12) { animation-delay: 0.3s; }
+    .bar:nth-child(13) { animation-delay: 0.4s; }
+    .bar:nth-child(14) { animation-delay: 0.3s; }
+    .bar:nth-child(15) { animation-delay: 0.2s; }
+    .bar:nth-child(16) { animation-delay: 0.1s; }
+    .bar:nth-child(17) { animation-delay: 0.0s; }
+    .bar:nth-child(18) { animation-delay: 0.1s; }
+    .bar:nth-child(19) { animation-delay: 0.2s; }
+    .bar:nth-child(20) { animation-delay: 0.3s; }
+
+    @keyframes wave {
+      0%, 100% { height: 4px; }
+      50% { height: 28px; }
+    }
+
+    .panel-actions {
+      padding: 1.5rem;
+    }
+
+    .call-btn {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    .call-btn.start {
+      background: var(--red);
+      color: white;
+    }
+
+    .call-btn.start:hover {
+      background: #c91f22;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(232, 39, 42, 0.3);
+    }
+
+    .call-btn.end {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+
+    .call-btn.end:hover {
+      background: rgba(232, 39, 42, 0.08);
+    }
+
+    .call-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* STATUS MESSAGE */
+    #status-msg {
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 0.75rem;
+      min-height: 1em;
+      transition: color 0.3s;
+    }
+
+    /* ORDER CARD */
+    .order-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .order-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .order-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.72rem;
+    }
+
+    .order-key { color: var(--muted); }
+    .order-val { color: var(--white); font-weight: 500; text-align: right; max-width: 60%; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .tech-stack {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .tech {
+      padding: 0.25rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* TRANSCRIPT */
+    .transcript-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .transcript-panel.visible { display: block; }
+
+    .transcript-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .transcript-body {
+      padding: 1rem 1.5rem;
+      max-height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .transcript-line {
+      font-size: 0.72rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .transcript-line.agent { color: var(--white); }
+    .transcript-line .speaker { color: var(--red); margin-right: 0.5rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 2L4 7v10l8 5 8-5V7L12 2zm0 2.5l6 3.75v7.5L12 19.5 6 15.75V8.25L12 4.5z"/></svg>
+      </div>
+      <span class="logo-text">Zara <span>/ Delhivery</span></span>
+    </div>
+    <span class="badge">Live Demo</span>
+  </header>
+
+  <main>
+    <div class="left">
+      <span class="tag">Voice AI · Last-Mile Delivery</span>
+
+      <h1>Delivery calls,<br/><em>automated.</em></h1>
+
+      <p class="description">
+        Zara is an AI voice agent that calls customers before delivery, confirms availability, handles rescheduling, and resolves address issues — in natural Hinglish, at scale.
+      </p>
+
+      <div class="scenario-list">
+        <div class="scenario">
+          <span class="scenario-num">01</span>
+          <span>Say you're home → Zara confirms the slot and address</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-num">02</span>
+          <span>Say you're busy → Zara offers tomorrow's time slots</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-num">03</span>
+          <span>Say wrong address → Zara collects the correct one</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="call-panel">
+        <div class="panel-header">
+          <span class="panel-title">Agent Console</span>
+          <div class="status-dot" id="status-indicator">
+            <div class="dot" id="status-dot"></div>
+            <span id="status-label">Ready</span>
+          </div>
+        </div>
+
+        <div class="agent-info">
+          <div class="avatar">
+            Z
+            <div class="avatar-ring" id="avatar-ring"></div>
+          </div>
+          <div class="agent-details">
+            <div class="agent-name">Zara</div>
+            <div class="agent-role">Delivery Coordination Agent · Delhivery</div>
+          </div>
+        </div>
+
+        <div class="waveform" id="waveform">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div>
+        </div>
+
+        <div class="panel-actions">
+          <button class="call-btn start" id="call-btn" onclick="toggleCall()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>
+            Talk to Zara
+          </button>
+          <div id="status-msg">Click to start a live call with Zara</div>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <div class="order-label">Active Order Context</div>
+        <div class="order-rows">
+          <div class="order-row">
+            <span class="order-key">Customer</span>
+            <span class="order-val">Rahul Sharma</span>
+          </div>
+          <div class="order-row">
+            <span class="order-key">Item</span>
+            <span class="order-val">boAt Airdopes 141</span>
+          </div>
+          <div class="order-row">
+            <span class="order-key">Delivery Window</span>
+            <span class="order-val">Today, 2pm – 6pm</span>
+          </div>
+          <div class="order-row">
+            <span class="order-key">Address</span>
+            <span class="order-val">14, Indiranagar, Bengaluru</span>
+          </div>
+          <div class="order-row">
+            <span class="order-key">Logistics Partner</span>
+            <span class="order-val">Delhivery</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="transcript-panel" id="transcript-panel">
+        <div class="transcript-header">Live Transcript</div>
+        <div class="transcript-body" id="transcript-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Built by Ishpreet Singh · Last-Mile Voice AI Demo</span>
+    <div class="tech-stack">
+      <span class="tech">Vapi</span>
+      <span class="tech">GPT-4o</span>
+      <span class="tech">Deepgram</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  const VAPI_PUBLIC_KEY = '522bafa8-6903-419d-9e2a-df053f86934c';
+  const ASSISTANT_ID    = 'fa9785cf-352b-44d6-8ad7-1c87e773d6fb';
+
+  let vapi = null;
+  let callActive = false;
+
+  function initVapi() {
+    vapi = new Vapi(VAPI_PUBLIC_KEY);
+
+    vapi.on('call-start', () => {
+      callActive = true;
+      setStatus('active', 'Connected');
+      document.getElementById('call-btn').className = 'call-btn end';
+      document.getElementById('call-btn').innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>
+        End Call`;
+      document.getElementById('status-msg').textContent = 'Zara is live — speak naturally in Hindi or English';
+      document.getElementById('waveform').classList.add('active');
+      document.getElementById('avatar-ring').classList.add('active');
+      document.getElementById('transcript-panel').classList.add('visible');
+    });
+
+    vapi.on('call-end', () => {
+      callActive = false;
+      setStatus('ready', 'Ready');
+      document.getElementById('call-btn').className = 'call-btn start';
+      document.getElementById('call-btn').innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>
+        Talk to Zara`;
+      document.getElementById('status-msg').textContent = 'Call ended — click to start again';
+      document.getElementById('waveform').classList.remove('active');
+      document.getElementById('avatar-ring').classList.remove('active');
+      document.getElementById('call-btn').disabled = false;
+    });
+
+    vapi.on('message', (msg) => {
+      if (msg.type === 'transcript' && msg.transcriptType === 'final') {
+        addTranscript(msg.role === 'assistant' ? 'Zara' : 'You', msg.transcript, msg.role === 'assistant');
+      }
+    });
+
+    vapi.on('error', (e) => {
+      console.error('Vapi error:', e);
+      setStatus('ready', 'Ready');
+      document.getElementById('status-msg').textContent = 'Something went wrong. Try again.';
+      document.getElementById('call-btn').disabled = false;
+      callActive = false;
+    });
+  }
+
+  function setStatus(state, label) {
+    const dot = document.getElementById('status-dot');
+    const lbl = document.getElementById('status-label');
+    dot.className = 'dot' + (state === 'active' ? ' active' : state === 'calling' ? ' calling' : '');
+    lbl.textContent = label;
+  }
+
+  function addTranscript(speaker, text, isAgent) {
+    const body = document.getElementById('transcript-body');
+    const line = document.createElement('div');
+    line.className = 'transcript-line' + (isAgent ? ' agent' : '');
+    line.innerHTML = `<span class="speaker">${speaker}</span>${text}`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  async function toggleCall() {
+    if (!vapi) initVapi();
+
+    const btn = document.getElementById('call-btn');
+
+    if (!callActive) {
+      btn.disabled = true;
+      setStatus('calling', 'Connecting...');
+      document.getElementById('status-msg').textContent = 'Connecting to Zara...';
+      try {
+        await vapi.start(ASSISTANT_ID);
+      } catch (e) {
+        console.error(e);
+        btn.disabled = false;
+        setStatus('ready', 'Ready');
+        document.getElementById('status-msg').textContent = 'Failed to connect. Check mic permissions.';
+      }
+    } else {
+      vapi.stop();
+      btn.disabled = true;
+      document.getElementById('status-msg').textContent = 'Ending call...';
+    }
+  }
+</script>
+</body>
+</html>
