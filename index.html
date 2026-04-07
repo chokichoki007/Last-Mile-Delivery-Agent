@@ -5,15 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zara — AI Delivery Agent by Delhivery</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
-  <script>
-    // Dynamically load Vapi SDK
-    (function() {
-      var script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.0.0/dist/vapi.umd.js';
-      script.async = true;
-      document.head.appendChild(script);
-    })();
-  </script>
+
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -640,7 +632,9 @@
 
 </div>
 
-<script>
+<script type="module">
+  import Vapi from 'https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.0.0/dist/vapi.mjs';
+
   const VAPI_PUBLIC_KEY = '522bafa8-6903-419d-9e2a-df053f86934c';
   const ASSISTANT_ID    = 'fa9785cf-352b-44d6-8ad7-1c87e773d6fb';
 
@@ -709,13 +703,6 @@
 
   async function toggleCall() {
     const btn = document.getElementById('call-btn');
-
-    // Wait for Vapi to be available
-    if (typeof Vapi === 'undefined') {
-      document.getElementById('status-msg').textContent = 'Loading... please try again in a second.';
-      return;
-    }
-
     if (!vapi) initVapi();
 
     if (!callActive) {
@@ -736,6 +723,9 @@
       document.getElementById('status-msg').textContent = 'Ending call...';
     }
   }
+
+  // Expose to global scope for onclick handler
+  window.toggleCall = toggleCall;
 </script>
 </body>
 </html>
