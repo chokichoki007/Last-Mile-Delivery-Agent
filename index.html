@@ -632,8 +632,8 @@
 
 </div>
 
-<!-- Load Vapi as a regular (non-module) UMD script so toggleCall is available globally -->
-<script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.umd.cjs"></script>
+<!-- Vapi UMD bundle — exposes `Vapi` as a plain global (no window.Vapi needed) -->
+<script src="https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js"></script>
 <script>
   const VAPI_PUBLIC_KEY = '522bafa8-6903-419d-9e2a-df053f86934c';
   const ASSISTANT_ID    = 'fa9785cf-352b-44d6-8ad7-1c87e773d6fb';
@@ -644,8 +644,7 @@
   let callActive = false;
 
   function initVapi() {
-    // The UMD build exposes the constructor as window.Vapi
-    vapi = new window.Vapi(VAPI_PUBLIC_KEY);
+    vapi = new Vapi(VAPI_PUBLIC_KEY);
 
     vapi.on('call-start', () => {
       callActive = true;
